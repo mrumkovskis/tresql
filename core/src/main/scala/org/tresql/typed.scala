@@ -18,6 +18,10 @@ trait Typed { this: RowLike =>
     case "java.time.LocalDate"        => Option(date(columnIndex)).map(_.toLocalDate).orNull
     case "java.time.LocalDateTime"    => Option(timestamp(columnIndex)).map(_.toLocalDateTime).orNull
     case "java.time.LocalTime"        => Option(time(columnIndex)).map(_.toLocalTime).orNull
+    // Instant is not among JDBC 4.2 getObject types, OffsetDateTime is
+    case "java.time.Instant"          => Option(apply(columnIndex, classOf[java.time.OffsetDateTime])).map(_.toInstant).orNull
+    case "java.time.OffsetDateTime"   => apply(columnIndex, classOf[java.time.OffsetDateTime])
+    case "java.time.OffsetTime"       => apply(columnIndex, classOf[java.time.OffsetTime])
     case "java.lang.Integer"          => jInt(columnIndex)
     case "java.lang.Long"             => jLong(columnIndex)
     case "java.lang.Double"           => jDouble(columnIndex)

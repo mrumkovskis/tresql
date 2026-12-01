@@ -23,6 +23,9 @@ abstract class CoreTypes {
   implicit def convLocalDate(r: RowLike, m: Manifest[java.time.LocalDate]): java.time.LocalDate = Option(r.date(0)).map(_.toLocalDate).orNull
   implicit def convLocalDatetime(r: RowLike, m: Manifest[java.time.LocalDateTime]): java.time.LocalDateTime = Option(r.timestamp(0)).map(_.toLocalDateTime).orNull
   implicit def convLocalTime(r: RowLike, m: Manifest[java.time.LocalTime]): java.time.LocalTime = Option(r.time(0)).map(_.toLocalTime).orNull
+  implicit def convInstant(r: RowLike, m: Manifest[java.time.Instant]): java.time.Instant = r.typed[java.time.Instant](0)
+  implicit def convOffsetDateTime(r: RowLike, m: Manifest[java.time.OffsetDateTime]): java.time.OffsetDateTime = r.typed[java.time.OffsetDateTime](0)
+  implicit def convOffsetTime(r: RowLike, m: Manifest[java.time.OffsetTime]): java.time.OffsetTime = r.typed[java.time.OffsetTime](0)
   implicit def convJInt(r: RowLike, m: Manifest[java.lang.Integer]): java.lang.Integer = r.jInt(0)
   implicit def convJLong(r: RowLike, m: Manifest[java.lang.Long]): java.lang.Long = r.jLong(0)
   implicit def convJDouble(r: RowLike, m: Manifest[java.lang.Double]): java.lang.Double = r.jDouble(0)

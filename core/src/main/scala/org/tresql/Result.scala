@@ -143,6 +143,10 @@ trait SelectResult[T <: RowLike] extends Result[T] {
     if (cols(columnIndex).idx != -1) asAny(cols(columnIndex).idx)
     else children(columnIndex)
   }
+  override def apply[T](columnIndex: Int, clazz: Class[T]) =
+    if (cols(columnIndex).idx != -1) rs.getObject(cols(columnIndex).idx, clazz)
+    else children(columnIndex).asInstanceOf[T]
+
   //fall back to rs.findColumn method in the case hidden column is referenced
   def apply(columnLabel: String) = colMap get columnLabel map (this(_)) getOrElse asAny(rs.findColumn(columnLabel))
   def typed[T:Manifest](columnLabel: String): T = typed[T](colMap(columnLabel))
@@ -299,18 +303,18 @@ trait SelectResult[T <: RowLike] extends Result[T] {
         OTHER | REF | STRUCT | VARBINARY => rs.getObject(pos)
       //scala BigDecimal is returned instead of java.math.BigDecimal
       //because it can be easily compared using standart operators (==, <, >, etc)
-      case DECIMAL | NUMERIC => {
+      case DECIMAL | NUMERIC =>
         val bd = rs.getBigDecimal(pos); if (rs.wasNull) null else BigDecimal(bd)
-      }
-      case BIGINT | INTEGER | SMALLINT | TINYINT => {
+      case BIGINT | INTEGER | SMALLINT | TINYINT =>
         val v = rs.getLong(pos); if (rs.wasNull) null else v
-      }
       case BIT | BOOLEAN =>
         val v = rs.getBoolean(pos); if (rs.wasNull) null else v
       case VARCHAR | CHAR | CLOB | LONGVARCHAR | NCHAR | NCLOB | NVARCHAR => rs.getString(pos)
       case DATE => rs.getDate(pos)
       case TIMESTAMP => rs.getTimestamp(pos)
       case TIME => rs.getTime(pos)
+      case TIMESTAMP_WITH_TIMEZONE => rs.getObject(pos, classOf[java.time.OffsetDateTime])
+      case TIME_WITH_TIMEZONE => rs.getObject(pos, classOf[java.time.OffsetTime])
       case DOUBLE | FLOAT | REAL => val v = rs.getDouble(pos); if (rs.wasNull) null else v
       case ARRAY => rs.getArray(pos)
     }
@@ -540,6 +544,7 @@ class TooManyRowsException(message: String) extends RuntimeException(message)
 trait RowLike extends Typed with AutoCloseable {
   def apply(idx: Int): Any
   def apply(name: String): Any
+  def apply[T](idx: Int, clazz: Class[T]): T = ???
   def int(idx: Int) = typed[Int](idx)
   def int(name: String) = typed[Int](name)
   def i(idx: Int) = int(idx)

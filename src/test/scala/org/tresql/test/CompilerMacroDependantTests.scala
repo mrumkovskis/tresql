@@ -5,7 +5,7 @@ import org.tresql.OrtMetadata.SaveTo
 import org.tresql._
 
 import java.sql.{Date, SQLException, Time}
-import java.time.LocalTime
+import java.time.{Instant, LocalTime, OffsetDateTime, OffsetTime, ZoneOffset}
 
 class CompilerMacroDependantTests extends AnyFunSuite with CompilerMacroDependantTestsApi  {
 
@@ -178,6 +178,62 @@ class CompilerMacroDependantTests extends AnyFunSuite with CompilerMacroDependan
       ))
       val st = "|contact_db:visit[contact_id = (contact[name = 'Alla']{id}) & visit_date = '2022-06-01']{visit_time}#(1)"
       (Query(st).list[Time].map(_.toString), Query(st).list[LocalTime].map(_.toString))
+    }
+
+    // java.time.Instant from timestamp with time zone
+    assertResult(List(
+      Instant.parse("2024-03-15T08:15:30Z"),
+      Instant.parse("2024-03-15T23:59:59.123Z"),
+      null
+    ))(Query("|contact_db:event{event_instant}#(id)").list[Instant])
+    assertResult(List(Instant.parse("2024-03-15T08:15:30Z"), null)) {
+      Query("|contact_db:event[id in (1, 3)]{event_instant}#(id)").map(_.typed[Instant](0)).toList
+    }
+    // java.time.OffsetDateTime from timestamp with time zone, offset preserved
+    assertResult(List(
+      OffsetDateTime.of(2024, 3, 15, 10, 15, 30, 0, ZoneOffset.ofHours(2)),
+      OffsetDateTime.of(2024, 3, 15, 23, 59, 59, 123000000, ZoneOffset.UTC),
+      null
+    ))(Query("|contact_db:event{event_instant}#(id)").list[OffsetDateTime])
+    assertResult(List(OffsetDateTime.of(2024, 3, 15, 10, 15, 30, 0, ZoneOffset.ofHours(2)), null)) {
+      Query("|contact_db:event[id in (1, 3)]{event_instant}#(id)").map(_.typed[OffsetDateTime]("event_instant")).toList
+    }
+    // java.time.OffsetTime from time with time zone
+    assertResult(List(
+      OffsetTime.of(10, 15, 30, 0, ZoneOffset.ofHours(2)),
+      OffsetTime.of(23, 59, 59, 123000000, ZoneOffset.UTC),
+      null
+    ))(Query("|contact_db:event{event_time}#(id)").list[OffsetTime])
+    assertResult(List(OffsetTime.of(10, 15, 30, 0, ZoneOffset.ofHours(2)), null)) {
+      Query("|contact_db:event[id in (1, 3)]{event_time}#(id)").map(_.typed[OffsetTime]("event_time")).toList
+    }
+    // typed column not at the first position, mixed with other types
+    assertResult((1, Instant.parse("2024-03-15T08:15:30Z"), OffsetTime.of(10, 15, 30, 0, ZoneOffset.ofHours(2)))) {
+      Query("|contact_db:event[id = 1]{id, event_instant, event_time}").head[Int, Instant, OffsetTime]
+    }
+    // same instant regardless of offset used in insert
+    assertResult(OffsetTime.of(8, 15, 30, 0, ZoneOffset.UTC)) {
+      Query("|contact_db:event[id = 1]{event_time}").unique[OffsetTime].withOffsetSameInstant(ZoneOffset.UTC)
+    }
+    // untyped access returns JDBC 4.2 standard types
+    assertResult(List(
+      OffsetDateTime.of(2024, 3, 15, 10, 15, 30, 0, ZoneOffset.ofHours(2)),
+      OffsetTime.of(10, 15, 30, 0, ZoneOffset.ofHours(2))
+    )) {
+      Query("|contact_db:event[id = 1]{event_instant, event_time}").map(r => List(r(0), r("event_time"))).toList.head
+    }
+    // Instant and OffsetTime bind variables
+    assertResult((Instant.parse("2025-01-02T03:04:05.678Z"), OffsetTime.of(13, 14, 15, 678000000, ZoneOffset.ofHours(-5)))) {
+      Query("+contact_db:event {id = 4, event_instant = :i, event_time = :t}",
+        Map("i" -> Instant.parse("2025-01-02T03:04:05.678Z"), "t" -> OffsetTime.of(13, 14, 15, 678000000, ZoneOffset.ofHours(-5))))
+      Query("|contact_db:event[event_instant = :i & event_time = :t]{event_instant, event_time}",
+        Map("i" -> Instant.parse("2025-01-02T03:04:05.678Z"), "t" -> OffsetTime.of(13, 14, 15, 678000000, ZoneOffset.ofHours(-5))))
+        .unique[Instant, OffsetTime]
+    }
+    // OffsetDateTime bind variable
+    assertResult(OffsetDateTime.of(2025, 6, 7, 8, 9, 10, 0, ZoneOffset.ofHours(3))) {
+      Query("+contact_db:event {id = 5, event_instant = :d}", Map("d" -> OffsetDateTime.of(2025, 6, 7, 8, 9, 10, 0, ZoneOffset.ofHours(3))))
+      Query("|contact_db:event[id = 5]{event_instant}").unique[OffsetDateTime]
     }
 
     assertResult("john@tresql.org") {

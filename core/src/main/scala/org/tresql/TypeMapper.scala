@@ -128,6 +128,9 @@ object TypeMapper {
     case "java.time.LocalDate"      => Types.DATE
     case "java.time.LocalDateTime"  => Types.TIMESTAMP
     case "java.time.LocalTime"      => Types.TIME
+    case "java.time.Instant"        => Types.TIMESTAMP_WITH_TIMEZONE
+    case "java.time.OffsetDateTime" => Types.TIMESTAMP_WITH_TIMEZONE
+    case "java.time.OffsetTime"     => Types.TIME_WITH_TIMEZONE
     case "java.util.Date"           => Types.TIMESTAMP
     case "Long" | "long"            => Types.BIGINT
     case "scala.math.BigDecimal"    => Types.DECIMAL

@@ -268,6 +268,10 @@ trait Query extends QueryBuilder with TypedQuery {
         case d: java.time.LocalDate => st.setDate(idx, java.sql.Date.valueOf(d))
         case t: java.time.LocalDateTime => st.setTimestamp(idx, java.sql.Timestamp.valueOf(t))
         case t: java.time.LocalTime => st.setTime(idx, java.sql.Time.valueOf(t))
+        // Instant is not among JDBC 4.2 setObject types, OffsetDateTime is
+        case i: java.time.Instant => st.setObject(idx, i.atOffset(java.time.ZoneOffset.UTC))
+        case t: java.time.OffsetDateTime => st.setObject(idx, t)
+        case t: java.time.OffsetTime => st.setObject(idx, t)
         case b: Boolean => st.setBoolean(idx, b)
         case b: java.lang.Boolean => st.setBoolean(idx, b)
         case s: String => st.setString(idx, s)

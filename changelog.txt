@@ -62,6 +62,17 @@
   1) nested parsing (e.g. from macro interpolator) no longer clears outer parser memo
      and macro transformers.
 
+4. API changes and improvements
+
+  1) java.time.Instant, java.time.OffsetDateTime, java.time.OffsetTime support
+     for typed results (typed[T], list[T], unique[T], head[T], ...) and bind variables.
+     Values are read and bound through JDBC 4.2 getObject/setObject using OffsetDateTime
+     and OffsetTime; Instant is converted from/to OffsetDateTime since drivers are not
+     required to support it. Untyped access to TIMESTAMP_WITH_TIMEZONE, TIME_WITH_TIMEZONE
+     columns returns OffsetDateTime, OffsetTime.
+     Note: postgresql driver reports timestamptz, timetz as TIMESTAMP, TIME and returns
+     timestamptz OffsetDateTime values in UTC offset.
+
 --- 2015.09.04 tresql 6.0 ---
 1. Syntax changes and improvements
 

@@ -3,6 +3,7 @@ package org.tresql.test
 import org.tresql._
 
 import java.sql.{Date, SQLException}
+import java.time.{Instant, OffsetDateTime, OffsetTime, ZoneOffset}
 
 import org.scalatest.funsuite.AnyFunSuite
 
@@ -268,6 +269,56 @@ class PGCompilerMacroDependantTests extends AnyFunSuite with PGCompilerMacroDepe
       val r3 = tresql"""accounts.account[number = '00001111']{number, balance, |[t.originator_id = (accounts.account a[a.number = accounts.account.number]{a.id})]accounts.transaction t{amount}#(id) transactions}"""
         .toListOfMaps
       (r1, r2, r3)
+    }
+
+    // timestamptz, timetz support
+    // java.time.Instant from timestamptz
+    assertResult(List(
+      Instant.parse("2024-03-15T08:15:30Z"),
+      Instant.parse("2024-03-15T23:59:59.123Z"),
+      null
+    ))(Query("event{event_instant}#(id)").list[Instant])
+    assertResult(List(Instant.parse("2024-03-15T08:15:30Z"), null)) {
+      Query("event[id in (1, 3)]{event_instant}#(id)").map(_.typed[Instant](0)).toList
+    }
+    // java.time.OffsetDateTime from timestamptz, postgres does not store offset, driver returns UTC
+    assertResult(List(
+      OffsetDateTime.of(2024, 3, 15, 8, 15, 30, 0, ZoneOffset.UTC),
+      OffsetDateTime.of(2024, 3, 15, 23, 59, 59, 123000000, ZoneOffset.UTC),
+      null
+    ))(Query("event{event_instant}#(id)").list[OffsetDateTime])
+    assertResult(List(OffsetDateTime.of(2024, 3, 15, 8, 15, 30, 0, ZoneOffset.UTC), null)) {
+      Query("event[id in (1, 3)]{event_instant}#(id)").map(_.typed[OffsetDateTime]("event_instant")).toList
+    }
+    // java.time.OffsetTime from timetz, offset preserved
+    assertResult(List(
+      OffsetTime.of(10, 15, 30, 0, ZoneOffset.ofHours(2)),
+      OffsetTime.of(23, 59, 59, 123000000, ZoneOffset.UTC),
+      null
+    ))(Query("event{event_time}#(id)").list[OffsetTime])
+    assertResult(List(OffsetTime.of(10, 15, 30, 0, ZoneOffset.ofHours(2)), null)) {
+      Query("event[id in (1, 3)]{event_time}#(id)").map(_.typed[OffsetTime]("event_time")).toList
+    }
+    // typed column not at the first position, mixed with other types
+    assertResult((1, Instant.parse("2024-03-15T08:15:30Z"), OffsetTime.of(10, 15, 30, 0, ZoneOffset.ofHours(2)))) {
+      Query("event[id = 1]{id, event_instant, event_time}").head[Int, Instant, OffsetTime]
+    }
+    // untyped access - postgres driver reports timestamptz, timetz as TIMESTAMP, TIME jdbc types
+    assertResult(Instant.parse("2024-03-15T08:15:30Z")) {
+      Query("event[id = 1]{event_instant}").map(_(0)).toList.head.asInstanceOf[java.sql.Timestamp].toInstant
+    }
+    // Instant, OffsetTime bind variables
+    assertResult((Instant.parse("2025-01-02T03:04:05.678Z"), OffsetTime.of(13, 14, 15, 678000000, ZoneOffset.ofHours(-5)))) {
+      Query("+event {id = 4, event_instant = :i, event_time = :t}",
+        Map("i" -> Instant.parse("2025-01-02T03:04:05.678Z"), "t" -> OffsetTime.of(13, 14, 15, 678000000, ZoneOffset.ofHours(-5))))
+      Query("event[event_instant = :i & event_time = :t]{event_instant, event_time}",
+        Map("i" -> Instant.parse("2025-01-02T03:04:05.678Z"), "t" -> OffsetTime.of(13, 14, 15, 678000000, ZoneOffset.ofHours(-5))))
+        .unique[Instant, OffsetTime]
+    }
+    // OffsetDateTime bind variable, same instant returned in UTC
+    assertResult(OffsetDateTime.of(2025, 6, 7, 5, 9, 10, 0, ZoneOffset.UTC)) {
+      Query("+event {id = 5, event_instant = :d}", Map("d" -> OffsetDateTime.of(2025, 6, 7, 8, 9, 10, 0, ZoneOffset.ofHours(3))))
+      Query("event[id = 5]{event_instant}").unique[OffsetDateTime]
     }
   }
 

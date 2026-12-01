@@ -22,6 +22,18 @@ CREATE TABLE visit (
   visit_time time NOT NULL,
 )
 //
+CREATE TABLE event (
+  id integer NOT NULL,
+  event_instant timestamp with time zone,
+  event_time time(3) with time zone
+)
+//
+INSERT INTO event VALUES (1, TIMESTAMP '2024-03-15 10:15:30+02:00', TIME '10:15:30+02:00')
+//
+INSERT INTO event VALUES (2, TIMESTAMP '2024-03-15 23:59:59.123+00:00', TIME '23:59:59.123+00:00')
+//
+INSERT INTO event VALUES (3, null, null)
+//
 alter table contact add primary key (id)
 //
 alter table notes add primary key (id)
