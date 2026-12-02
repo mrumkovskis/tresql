@@ -309,7 +309,7 @@ trait SelectResult[T <: RowLike] extends Result[T] {
         val v = rs.getLong(pos); if (rs.wasNull) null else v
       case BIT | BOOLEAN =>
         val v = rs.getBoolean(pos); if (rs.wasNull) null else v
-      case VARCHAR | CHAR | CLOB | LONGVARCHAR | NCHAR | NCLOB | NVARCHAR => rs.getString(pos)
+      case VARCHAR | CHAR | CLOB | LONGVARCHAR | NCHAR | NCLOB | NVARCHAR | LONGNVARCHAR => rs.getString(pos)
       case DATE => rs.getDate(pos)
       case TIMESTAMP => rs.getTimestamp(pos)
       case TIME => rs.getTime(pos)
@@ -317,6 +317,7 @@ trait SelectResult[T <: RowLike] extends Result[T] {
       case TIME_WITH_TIMEZONE => rs.getObject(pos, classOf[java.time.OffsetTime])
       case DOUBLE | FLOAT | REAL => val v = rs.getDouble(pos); if (rs.wasNull) null else v
       case ARRAY => rs.getArray(pos)
+      case _ => rs.getObject(pos) // ROWID, SQLXML, REF_CURSOR, vendor specific types
     }
   }
 }

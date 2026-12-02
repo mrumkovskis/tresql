@@ -61,6 +61,9 @@
 
   1) nested parsing (e.g. from macro interpolator) no longer clears outer parser memo
      and macro transformers.
+  2) untyped result access no longer fails with MatchError for LONGNVARCHAR, ROWID, SQLXML,
+     REF_CURSOR and vendor specific column types. LONGNVARCHAR is returned as String,
+     the others as rs.getObject value.
 
 4. API changes and improvements
 
