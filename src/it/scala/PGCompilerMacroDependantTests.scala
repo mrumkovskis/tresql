@@ -303,10 +303,27 @@ class PGCompilerMacroDependantTests extends AnyFunSuite with PGCompilerMacroDepe
     assertResult((1, Instant.parse("2024-03-15T08:15:30Z"), OffsetTime.of(10, 15, 30, 0, ZoneOffset.ofHours(2)))) {
       Query("event[id = 1]{id, event_instant, event_time}").head[Int, Instant, OffsetTime]
     }
-    // untyped access - postgres driver reports timestamptz, timetz as TIMESTAMP, TIME jdbc types
-    assertResult(Instant.parse("2024-03-15T08:15:30Z")) {
-      Query("event[id = 1]{event_instant}").map(_(0)).toList.head.asInstanceOf[java.sql.Timestamp].toInstant
+    // untyped access - postgres driver reports timestamptz as TIMESTAMP jdbc type,
+    // recognized by column type name and returned as OffsetDateTime in UTC
+    assertResult(List(OffsetDateTime.of(2024, 3, 15, 8, 15, 30, 0, ZoneOffset.UTC), null)) {
+      Query("event[id in (1, 3)]{event_instant}#(id)").map(_(0)).toList
     }
+    // materialized rows hold OffsetDateTime values
+    assertResult(List(Instant.parse("2024-03-15T08:15:30Z"), null)) {
+      Query("event[id in (1, 3)]{event_instant}#(id)").toList.map(_.typed[OffsetDateTime](0)).map(Option(_).map(_.toInstant).orNull)
+    }
+    // plain timestamp still returned as java.sql.Timestamp
+    assert(Query("event[id = 1]{event_instant::timestamp}").unique[Any].isInstanceOf[java.sql.Timestamp])
+    // untyped access - postgres driver reports timetz as TIME jdbc type,
+    // recognized by column type name and returned as OffsetTime, offset preserved
+    assertResult(List(OffsetTime.of(10, 15, 30, 0, ZoneOffset.ofHours(2)), null)) {
+      Query("event[id in (1, 3)]{event_time}#(id)").map(_(0)).toList
+    }
+    assertResult(List(OffsetTime.of(10, 15, 30, 0, ZoneOffset.ofHours(2)), null)) {
+      Query("event[id in (1, 3)]{event_time}#(id)").toList.map(_.typed[OffsetTime](0))
+    }
+    // plain time still returned as java.sql.Time
+    assert(Query("event[id = 1]{event_time::time}").unique[Any].isInstanceOf[java.sql.Time])
     // Instant, OffsetTime bind variables
     assertResult((Instant.parse("2025-01-02T03:04:05.678Z"), OffsetTime.of(13, 14, 15, 678000000, ZoneOffset.ofHours(-5)))) {
       Query("+event {id = 4, event_instant = :i, event_time = :t}",

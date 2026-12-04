@@ -311,8 +311,14 @@ trait SelectResult[T <: RowLike] extends Result[T] {
         val v = rs.getBoolean(pos); if (rs.wasNull) null else v
       case VARCHAR | CHAR | CLOB | LONGVARCHAR | NCHAR | NCLOB | NVARCHAR | LONGNVARCHAR => rs.getString(pos)
       case DATE => rs.getDate(pos)
-      case TIMESTAMP => rs.getTimestamp(pos)
-      case TIME => rs.getTime(pos)
+      case TIMESTAMP =>
+        if ("timestamptz".equalsIgnoreCase(md.getColumnTypeName(pos)))
+          rs.getObject(pos, classOf[java.time.OffsetDateTime])
+        else rs.getTimestamp(pos)
+      case TIME =>
+        if ("timetz".equalsIgnoreCase(md.getColumnTypeName(pos)))
+          rs.getObject(pos, classOf[java.time.OffsetTime])
+        else rs.getTime(pos)
       case TIMESTAMP_WITH_TIMEZONE => rs.getObject(pos, classOf[java.time.OffsetDateTime])
       case TIME_WITH_TIMEZONE => rs.getObject(pos, classOf[java.time.OffsetTime])
       case DOUBLE | FLOAT | REAL => val v = rs.getDouble(pos); if (rs.wasNull) null else v

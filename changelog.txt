@@ -74,7 +74,9 @@
      required to support it. Untyped access to TIMESTAMP_WITH_TIMEZONE, TIME_WITH_TIMEZONE
      columns returns OffsetDateTime, OffsetTime.
      Note: postgresql driver reports timestamptz, timetz as TIMESTAMP, TIME and returns
-     timestamptz OffsetDateTime values in UTC offset.
+     timestamptz OffsetDateTime values in UTC offset. Untyped access to postgresql
+     timestamptz, timetz columns (recognized by column type name) returns
+     OffsetDateTime, OffsetTime.
 
 --- 2015.09.04 tresql 6.0 ---
 1. Syntax changes and improvements
