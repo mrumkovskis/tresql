@@ -217,6 +217,10 @@ class QueryTest extends AnyFunSuite with BeforeAndAfterAll {
       lowest(or(and(i("a"), i("b")), and(i("c"), i("d")))))
     //op nested deeper: ((a & b) = c) | d -> a & ((b = c) | d)
     assertResult(and(i("a"), or(eq(i("b"), i("c")), i("d"))))(lowest(or(eq(and(i("a"), i("b")), i("c")), i("d"))))
+    //op nested in regrouped left operand: (a & (b & c)) | d -> a & (b & (c | d))
+    assertResult(and(i("a"), and(i("b"), or(i("c"), i("d")))))(lowest(or(and(i("a"), and(i("b"), i("c"))), i("d"))))
+    //op nested in regrouped right operand: x | ((b & c) & d) -> ((x | b) & c) & d
+    assertResult(and(and(or(i("x"), i("b")), i("c")), i("d")))(lowest(or(i("x"), and(and(i("b"), i("c")), i("d")))))
     //braces are not rearranged
     assertResult(or(Braces(and(i("a"), i("b"))), i("c")))(lowest(or(Braces(and(i("a"), i("b"))), i("c"))))
     //parsed expression, '&' and '|' have equal precedence and are left associative:

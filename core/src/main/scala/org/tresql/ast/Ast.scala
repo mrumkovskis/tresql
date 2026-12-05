@@ -206,10 +206,9 @@ object BinOp {
 
   def withLowestPrecedence(op: String, exp: Exp): Exp = {
     def regroup(exp: Exp): Exp = exp match {
-      case BinOp(o, l, r) if o == op => BinOp(o, regroup(l),regroup(r))
       case BinOp(o, l, r) =>
         val (nl, nr) = (regroup(l), regroup(r))
-        nl match {
+        if (o == op) BinOp(o, nl, nr) else nl match {
           case BinOp(ol, ll, rl) if ol == op => nr match {
             case BinOp(or, lr, rr) if or == op => BinOp(ol, ll, BinOp(or, regroup(BinOp(o, rl, lr)), rr))
             case _ => BinOp(ol, ll, regroup(BinOp(o, rl, nr)))
